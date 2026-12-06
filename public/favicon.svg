@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Gully Ctrl">
+  <defs>
+    <radialGradient id="feltBg" cx="50%" cy="35%" r="78%">
+      <stop offset="0%" stop-color="#0B4D3A" />
+      <stop offset="62%" stop-color="#120F1C" />
+      <stop offset="100%" stop-color="#120F1C" />
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFD772" />
+      <stop offset="55%" stop-color="#F5B335" />
+      <stop offset="100%" stop-color="#FF7A1A" />
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8.192" result="b" />
+      <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#feltBg)" />
+  <circle cx="256" cy="256" r="240.64" fill="#1A1529" stroke="url(#goldGrad)" stroke-width="14.08" />
+  <circle cx="256" cy="256" r="184.32" fill="#141021" stroke="url(#goldGrad)" stroke-width="7.168" stroke-dasharray="12.8 11.52" />
+  <line x1="256" y1="70.39999999999998" x2="256" y2="26.879999999999995" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="348.8" y1="95.26568505760815" x2="370.55999999999995" y2="57.5762594849094" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" /><line x1="416.73431494239185" y1="163.2" x2="454.42374051509057" y2="141.44" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="441.6" y1="256" x2="485.12" y2="256" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" /><line x1="416.73431494239185" y1="348.79999999999995" x2="454.42374051509057" y2="370.55999999999995" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="348.8" y1="416.73431494239185" x2="370.55999999999995" y2="454.42374051509057" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" /><line x1="256" y1="441.6" x2="256" y2="485.12" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="163.19999999999993" y1="416.73431494239185" x2="141.43999999999994" y2="454.42374051509057" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" /><line x1="95.26568505760821" y1="348.80000000000007" x2="57.57625948490946" y2="370.56000000000006" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="70.39999999999998" y1="256" x2="26.879999999999995" y2="256" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" /><line x1="95.26568505760818" y1="163.2" x2="57.57625948490943" y2="141.43999999999997" stroke="#F5B335" stroke-width="19.2" stroke-linecap="round" /><line x1="163.1999999999999" y1="95.26568505760821" x2="141.43999999999988" y2="57.57625948490946" stroke="#FF7A1A" stroke-width="19.2" stroke-linecap="round" />
+  <g filter="url(#glow)">
+    <circle cx="256" cy="256" r="110.592" fill="none" stroke="url(#goldGrad)" stroke-width="55.296"
+      stroke-dasharray="559.756412646015 135.11361684558983" transform="rotate(125 256 256)" stroke-linecap="butt" />
+    <rect x="258.21184" y="228.352" width="138.79296" height="55.296" rx="5.5296" fill="url(#goldGrad)" />
+  </g>
+</svg>

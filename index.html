@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5"
+    />
+    <meta name="theme-color" content="#120F1C" />
+    <meta name="description" content="Gully Ctrl — play casino-style games with your friends. Play money only." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Gully Ctrl" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash-1170x2532.png" />
+    <title>Gully Ctrl</title>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Static boot splash: visible instantly, replaced when React mounts. -->
+      <div data-gc-boot style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#120F1C;font-family:system-ui,-apple-system,sans-serif">
+        <img src="./icons/icon-192.png" alt="" width="96" height="96" style="border-radius:24px;box-shadow:0 0 40px rgba(245,179,53,0.35)" />
+        <div style="font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#F5B335;font-size:14px">Gully Ctrl</div>
+        <div style="width:28px;height:28px;border:3px solid rgba(245,179,53,0.25);border-top-color:#F5B335;border-radius:50%;animation:gc-boot-spin 0.8s linear infinite"></div>
+        <style>@keyframes gc-boot-spin{to{transform:rotate(360deg)}}</style>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+    <noscript>Gully Ctrl needs JavaScript enabled to run.</noscript>
+  </body>
+</html>
