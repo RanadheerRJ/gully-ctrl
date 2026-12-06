@@ -1,6 +1,8 @@
 name: Deploy to GitHub Pages
 
 on:
+  # Deploy only from main. Pull requests are checked by ci.yml instead, so a PR
+  # can never publish over the live site.
   push:
     branches: [main]
   workflow_dispatch:
