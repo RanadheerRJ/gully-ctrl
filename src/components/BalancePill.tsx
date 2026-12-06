@@ -28,7 +28,9 @@ export function BalancePill({ to = '/earn' }: { to?: string }) {
       aria-label={`Chip balance ${chips}. Tap to earn more.`}
       className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-gold/40 bg-night/80 px-3"
     >
-      <Chip denom={5000} size={20} />
+      {/* The icon carries the *balance* on its face, so the number and the chip
+          can never disagree. */}
+      <Chip denom={chips} size={22} />
       <motion.span animate={controls} className="font-num text-sm font-bold text-gold">
         {formatChips(chips)}
       </motion.span>
