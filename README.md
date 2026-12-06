@@ -111,6 +111,21 @@ npx supabase functions deploy register login puzzle-new puzzle-answer daily-bonu
 All six run with `verify_jwt = false` because they do their own JWT checks
 (`register`/`login` are public by design; the rest validate the caller before touching data).
 
+#### ⚠️ Deploying through the management API / dashboard
+
+The Supabase **CLI bundles** a function directory before upload, so the shared
+`../_shared/cors.ts` import works. The **management API and dashboard editor upload
+exactly one file** — a relative import there makes the function crash at boot with
+*"Function failed to start (please check logs)"*. This bit us in production.
+
+For those paths, upload a self-contained bundle instead:
+
+```bash
+npm run functions:bundle        # writes .functions-build/<name>.ts (helpers inlined)
+```
+
+`npm run functions:check` (run in CI) verifies every function still bundles cleanly.
+
 ### Auth settings
 
 *Settings → Authentication → Providers → Email*: keep **Email** enabled and turn **Confirm email**

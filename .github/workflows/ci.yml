@@ -39,6 +39,12 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Guards the production outage of 2026-12-06: the Supabase management API
+      # uploads a single file per function, so a relative `../_shared/…` import
+      # dies at boot ("Function failed to start"). Bundling must always succeed.
+      - name: Edge Functions bundle cleanly
+        run: npm run functions:check
+
       - name: Build
         env:
           # Falls back to placeholders so a fork without secrets still builds.

@@ -13,3 +13,4 @@ dev-dist
 
 # TypeScript incremental build info
 *.tsbuildinfo
+.functions-build/
