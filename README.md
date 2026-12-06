@@ -20,7 +20,7 @@ plugin-shaped so Teen Patti, Roulette or Ludo can drop in later.
 | 2 | Supabase schema + RLS, `register` / `login` Edge Functions with HMAC-derived passwords, brute-force protection, profile with 100-chip signup bonus via the ledger |
 | 3 | Server-generated maths puzzles (3 tiers, streak bonus, hourly caps), daily bonus, append-only chip ledger |
 | 4 | Rooms + lobby, 5-char codes & shareable links, seats, host controls, kick, host hand-off, 60s reconnect window, realtime chat with emoji reactions |
-| 5 | Server-authoritative Blackjack: 6-deck crypto shoe, 20s betting + 20s turns, hit/stand/double, 3:2 blackjack, animated felt table, rescue-puzzle flow |
+| 5 | Server-authoritative Blackjack: 6-deck crypto shoe, 15s betting + 9s turns, hit/stand/double, 3:2 blackjack, 3D dealer, sound on every control, house pot, rescue-puzzle flow |
 | 6 | Leaderboards, lifetime stats, sounds + haptics with mute toggle, 34 tests, ESLint + Prettier, strict TS |
 
 ---
@@ -205,12 +205,33 @@ Function execution is enumerated too: `REVOKE EXECUTE ON ALL FUNCTIONS` followed
   on timeout, runs the dealer and settles. A backgrounded tab cannot stall a table.
 - Standing and "settled" are separate flags (`acted` / `settled`) so a player who stands is still
   paid out — covered by `supabase/tests/e2e.sql`.
-- A natural blackjack auto-stands during the deal, so the table never waits 20s for someone who
+- A natural blackjack auto-stands during the deal, so the table never waits 9s for someone who
   cannot improve their hand. Late taps (a stand that lands after the round settled, a double-tap on
   *Hit*) are **no-ops**, not errors.
 - Round seats are taken from the player's **room** seat. (Two players both asking for "a free
   seat" independently is how tables used to deadlock on a shared seat number.)
 - Interrupted rounds are refunded (`bj_cancel_round`), so a crash cannot swallow a bet.
+
+### Table pacing, the house pot, and empty rooms
+
+- **Clocks:** 15s to bet, **9s to act** (`bj_ensure_round`, `bj_advance`, `bj_deal`). Nine seconds
+  is deliberately under ten — casino tables run 5–10s clocks, and a 20s clock meant one distracted
+  player froze three others. The client also keeps a local watchdog: if the poll cannot reach the
+  server mid-turn it stands for you after ~7s rather than hanging.
+- **Dealer pacing:** the dealer draws **one card per `bj_dealer_step`**, each call stamped with
+  `dealer_paused_at`; `bj_tick` advances it every ~750ms. That gives the table a card → beat → card
+  rhythm with a sound per card, while every decision still lives in Postgres. Drawing the whole hand
+  in one transaction (the old behaviour) looked like the dealer teleported to 21.
+- **Clock skew:** `bj_view` returns `server_time`; the client measures every deadline against the
+  server's clock, so a phone that is a minute fast cannot auto-stand on arrival.
+- **House pot:** every chip lost to the house is banked in `casino_vault` and logged in
+  `casino_ledger` — busts and losses only, refunds never. `casino_pot()` / `casino_pot_feed()` are
+  readable by any signed-in player and surfaced at `/pot` and in the lobby header. For reference, a
+  real casino's rake is ~5% in poker and 2–15% by game; this is a transparent play-money number.
+- **Empty rooms close themselves after 2 minutes.** `sweep_rooms()` (called by the lobby) and
+  `room_sweep()` (called by the table's heartbeat) close any room with no seated activity for two
+  minutes, refunding live bets first. Before this, an abandoned table stayed "open" in the lobby
+  forever.
 
 ### Auth & brute-force protection
 

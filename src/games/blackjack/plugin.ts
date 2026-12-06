@@ -7,7 +7,8 @@ const plugin: GamePlugin = {
   emoji: '🂡',
   minPlayers: 1,
   maxPlayers: 6,
-  defaultMinBet: 10,
+  // $2: the smallest bet a real casino will take, and the one people expect.
+  defaultMinBet: 2,
   defaultMaxBet: 500,
   table: () => import('./BlackjackTable'),
 };

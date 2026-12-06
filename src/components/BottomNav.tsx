@@ -5,6 +5,7 @@ const ITEMS = [
   { to: '/', label: 'Home', icon: '🏠', end: true },
   { to: '/lobby', label: 'Lobby', icon: '🚪' },
   { to: '/earn', label: 'Earn', icon: '🪙' },
+  { to: '/pot', label: 'Pot', icon: '💰' },
   { to: '/leaderboard', label: 'Ranks', icon: '🏆' },
   { to: '/profile', label: 'You', icon: '🫵' },
 ];
@@ -22,7 +23,7 @@ export function BottomNav() {
             to={item.to}
             end={item.end}
             className={({ isActive }) =>
-              `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+              `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[9px] font-semibold uppercase tracking-wide transition-colors ${
                 isActive ? 'text-gold' : 'text-dusty'
               }`
             }

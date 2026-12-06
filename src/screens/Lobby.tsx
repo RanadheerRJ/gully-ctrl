@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -6,8 +7,10 @@ import { Modal } from '../components/Modal';
 import { BalancePill } from '../components/BalancePill';
 import { GAMES } from '../games/registry';
 import { supabase } from '../lib/supabase';
+import { PotTicker } from '../games/blackjack/Pot';
 import { useAuth } from '../store/auth';
 import { useToast } from '../components/Toast';
+import { formatChips } from '../lib/format';
 import type { Room } from '../lib/types';
 
 export default function Lobby() {
@@ -18,14 +21,22 @@ export default function Lobby() {
   const [createOpen, setCreateOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [loading, setLoading] = useState(true);
+  const [pot, setPot] = useState<{ pot: number; last_24h: number } | null>(null);
 
   const load = useCallback(async () => {
-    const { data } = await supabase
-      .from('room_overview')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(30);
+    // Sweep dead tables first: the database closes anything that has been quiet
+    // for two minutes, so an abandoned room never lingers in this list.
+    void supabase.rpc('sweep_rooms');
+    const [{ data }, potRes] = await Promise.all([
+      supabase
+        .from('room_overview')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(30),
+      supabase.rpc('casino_pot'),
+    ]);
     if (data) setRooms(data as Room[]);
+    if (potRes.data) setPot(potRes.data as { pot: number; last_24h: number });
     setLoading(false);
   }, []);
 
@@ -68,9 +79,16 @@ export default function Lobby() {
 
   return (
     <div className="px-4 pt-[calc(var(--safe-top)+1rem)]">
-      <header className="mb-4 flex items-center justify-between">
+      <header className="mb-3 flex items-center justify-between gap-2">
         <h1 className="text-xl text-cream">Lobby</h1>
-        <BalancePill />
+        <div className="flex items-center gap-2">
+          <Link to="/pot" aria-label="See the casino pot">
+            <motion.div whileTap={{ scale: 0.94 }}>
+              <PotTicker pot={pot?.pot ?? 0} last24h={pot?.last_24h} />
+            </motion.div>
+          </Link>
+          <BalancePill />
+        </div>
       </header>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
@@ -96,7 +114,10 @@ export default function Lobby() {
       {loading ? (
         <ul className="space-y-2" aria-busy="true" aria-label="Loading tables">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="h-[68px] animate-pulse rounded-2xl border border-cream/10 bg-night/50" />
+            <li
+              key={i}
+              className="h-[68px] animate-pulse rounded-2xl border border-cream/10 bg-night/50"
+            />
           ))}
         </ul>
       ) : rooms.length === 0 ? (
@@ -118,7 +139,7 @@ export default function Lobby() {
                     <div className="mt-0.5 flex items-center gap-2 text-xs text-dusty">
                       <span>{room.game_type}</span>
                       <span>·</span>
-                      <span>min {room.min_bet}</span>
+                      <span>min {formatChips(room.min_bet)}</span>
                       <span>·</span>
                       <span className="font-num">{room.code}</span>
                     </div>
@@ -167,7 +188,7 @@ function CreateRoomSheet({
   const [gameId, setGameId] = useState(GAMES[0]?.id ?? 'blackjack');
   const [name, setName] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(4);
-  const [minBet, setMinBet] = useState(10);
+  const [minBet, setMinBet] = useState(2);
   const [isPrivate, setPrivate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -220,7 +241,10 @@ function CreateRoomSheet({
         </div>
 
         <div>
-          <label htmlFor="room-name" className="mb-1 block text-xs uppercase tracking-wider text-dusty">
+          <label
+            htmlFor="room-name"
+            className="mb-1 block text-xs uppercase tracking-wider text-dusty"
+          >
             Table name
           </label>
           <input
@@ -243,7 +267,9 @@ function CreateRoomSheet({
                   onClick={() => setMaxPlayers(n)}
                   aria-pressed={maxPlayers === n}
                   className={`h-11 flex-1 rounded-lg border font-num text-sm ${
-                    maxPlayers === n ? 'border-gold bg-gold text-[#2A1704]' : 'border-cream/15 bg-night-2'
+                    maxPlayers === n
+                      ? 'border-gold bg-gold text-[#2A1704]'
+                      : 'border-cream/15 bg-night-2'
                   }`}
                 >
                   {n}
@@ -254,14 +280,16 @@ function CreateRoomSheet({
           <div>
             <span className="mb-1 block text-xs uppercase tracking-wider text-dusty">Min bet</span>
             <div className="flex gap-1">
-              {[10, 25, 50, 100].map((n) => (
+              {[2, 5, 10, 25, 50, 100].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setMinBet(n)}
                   aria-pressed={minBet === n}
                   className={`h-11 flex-1 rounded-lg border font-num text-xs ${
-                    minBet === n ? 'border-gold bg-gold text-[#2A1704]' : 'border-cream/15 bg-night-2'
+                    minBet === n
+                      ? 'border-gold bg-gold text-[#2A1704]'
+                      : 'border-cream/15 bg-night-2'
                   }`}
                 >
                   {n}
@@ -273,7 +301,8 @@ function CreateRoomSheet({
 
         <label className="flex items-center justify-between rounded-xl border border-cream/10 bg-night-2 p-3">
           <span className="text-sm">
-            Private room <span className="block text-xs text-dusty">Only people with the code can join</span>
+            Private room{' '}
+            <span className="block text-xs text-dusty">Only people with the code can join</span>
           </span>
           <input
             type="checkbox"

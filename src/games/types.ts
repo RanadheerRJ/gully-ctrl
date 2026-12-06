@@ -28,4 +28,4 @@ export interface TableProps {
   roomId: string;
 }
 
-export const SUPPORTED_BET_STEPS = [10, 50, 100, 500] as const;
+export const SUPPORTED_BET_STEPS = [2, 10, 50, 100, 500] as const;
