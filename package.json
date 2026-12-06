@@ -13,7 +13,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "node scripts/generate-icons.mjs"
+    "icons": "node scripts/generate-icons.mjs",
+    "functions:bundle": "node scripts/bundle-functions.mjs --out .functions-build",
+    "functions:check": "node scripts/bundle-functions.mjs"
   },
   "dependencies": {
     "@fontsource/bungee": "^5.3.1",
