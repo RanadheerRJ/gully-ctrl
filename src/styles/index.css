@@ -1,0 +1,252 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/*  Gully Ctrl design tokens — "Gully meets Casino"                    */
+/*  All colours are exposed as Tailwind utilities (bg-gold, text-cream) */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-midnight: #120f1c; /* Background — Midnight Gully */
+  --color-night: #1e1a2e; /* Surface / cards — Night Chai */
+  --color-night-2: #29233d; /* elevated surface */
+  --color-felt: #0b4d3a; /* Table felt — Felt Green */
+  --color-felt-light: #13694f; /* Felt highlight — Lawn Light */
+  --color-gold: #f5b335; /* Primary accent — Chai Gold */
+  --color-marigold: #ff7a1a; /* Secondary accent — Marigold */
+  --color-chilli: #e63946; /* Danger / lose — Chilli Red */
+  --color-mint: #2ec4a0; /* Success / win — Mint Pop */
+  --color-bubblegum: #e64a9b; /* Special / highlights — Bubblegum */
+  --color-cream: #fff4dc; /* Text primary — Cream */
+  --color-dusty: #b9ae98; /* Text muted — Dusty Cream */
+
+  --shadow-glow-gold: 0 0 0 2px rgba(245, 179, 53, 0.35), 0 6px 24px rgba(245, 179, 53, 0.35);
+  --shadow-glow-mint: 0 0 0 2px rgba(46, 196, 160, 0.35), 0 6px 24px rgba(46, 196, 160, 0.35);
+  --shadow-glow-chilli: 0 0 0 2px rgba(230, 57, 70, 0.35), 0 6px 24px rgba(230, 57, 70, 0.35);
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --radius-xl2: 16px;
+  --radius-xl3: 20px;
+  --radius-xl4: 24px;
+
+  --font-display: 'Bungee', 'Rubik Mono One', system-ui, sans-serif;
+  --font-body: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+}
+
+/* Chips palette — denominations map to fixed colours. */
+@theme {
+  --color-chip-10: #fff4dc; /* Cream */
+  --color-chip-50: #ff7a1a; /* Marigold */
+  --color-chip-100: #e63946; /* Chilli Red */
+  --color-chip-500: #0b4d3a; /* Felt Green */
+  --color-chip-1000: #e64a9b; /* Bubblegum */
+  --color-chip-5000: #f5b335; /* Chai Gold */
+}
+
+/* ------------------------------------------------------------------ */
+/*  Base                                                               */
+/* ------------------------------------------------------------------ */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: var(--color-midnight);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--color-cream);
+    background-color: var(--color-midnight);
+    /* Subtle truck-art pattern: repeating diagonal lattice + soft gold glows */
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(245, 179, 53, 0.12), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 110% 100%, rgba(230, 74, 155, 0.09), transparent 70%),
+      radial-gradient(ellipse 60% 40% at -10% 90%, rgba(19, 105, 79, 0.18), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23F5B335' stroke-opacity='0.045' stroke-width='1'%3E%3Cpath d='M0 32 L32 0 L64 32 L32 64 Z'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='64' cy='64' r='3'/%3E%3Ccircle cx='64' cy='0' r='3'/%3E%3Ccircle cx='0' cy='64' r='3'/%3E%3C/g%3E%3C/svg%3E");
+    background-attachment: fixed;
+    overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+
+  /* Numerals everywhere: balances, timers, scores */
+  .font-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* Bigger, friendlier tap targets: min 44px by default on interactive elements */
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background: rgba(245, 179, 53, 0.35);
+    color: var(--color-cream);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Utilities                                                          */
+/* ------------------------------------------------------------------ */
+@utility safe-top {
+  padding-top: calc(var(--safe-top) + 0.5rem);
+}
+@utility safe-bottom {
+  padding-bottom: calc(var(--safe-bottom) + 0.5rem);
+}
+@utility safe-x {
+  padding-left: max(var(--safe-left), 0px);
+  padding-right: max(var(--safe-right), 0px);
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+/* Gold shimmering text for the logo / big wins */
+@utility text-gold-gradient {
+  background-image: linear-gradient(180deg, #ffd772 0%, #f5b335 55%, #ff7a1a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility felt-surface {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(19, 105, 79, 0.95), rgba(11, 77, 58, 0.98) 60%),
+    #0b4d3a;
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
+    0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Animations ---------------------------------------------------------- */
+@keyframes gc-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+@keyframes gc-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 179, 53, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(245, 179, 53, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 179, 53, 0);
+  }
+}
+@keyframes gc-float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-56px) scale(1.1);
+  }
+}
+@keyframes gc-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+@keyframes gc-spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-shake {
+  animation: gc-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.animate-pulse-ring {
+  animation: gc-pulse-ring 1.8s infinite;
+}
+.animate-float-up {
+  animation: gc-float-up 1.4s ease-out forwards;
+}
+.animate-spin-slow {
+  animation: gc-spin-slow 8s linear infinite;
+}
+.shimmer {
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 244, 220, 0.16) 45%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: gc-shimmer 2.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shake,
+  .animate-pulse-ring,
+  .animate-float-up,
+  .animate-spin-slow,
+  .shimmer {
+    animation: none !important;
+  }
+}
+
+/* Safe-area-aware bottom nav spacing helper */
+@utility pb-nav {
+  padding-bottom: calc(var(--safe-bottom) + 5.25rem);
+}
