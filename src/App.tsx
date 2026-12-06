@@ -16,6 +16,7 @@ import Lobby from './screens/Lobby';
 import Earn from './screens/Earn';
 import Profile from './screens/Profile';
 import Leaderboard from './screens/Leaderboard';
+import Pot from './screens/Pot';
 import HowToPlay from './screens/HowToPlay';
 import Register from './screens/Register';
 import Login from './screens/Login';
@@ -114,6 +115,7 @@ export default function App() {
           <Route path="/earn" element={<Earn />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/pot" element={<Pot />} />
           <Route path="/how-to-play" element={<HowToPlay />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />

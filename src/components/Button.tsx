@@ -1,5 +1,22 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { playUi } from '../lib/sound';
+
+/**
+ * Wraps a click handler so every press makes a sound, without every screen
+ * having to remember to ask for one. Runs before the handler so the feedback is
+ * instant even when the handler awaits the network.
+ */
+function withClickSound<T extends HTMLButtonElement | HTMLAnchorElement>(
+  props: { onClick?: React.MouseEventHandler<T> },
+  cue: 'tap' | 'select' = 'tap',
+): React.MouseEventHandler<T> {
+  const handler = props.onClick;
+  return (e: React.MouseEvent<T>) => {
+    if (!(e.currentTarget as HTMLButtonElement).disabled) playUi(cue);
+    handler?.(e);
+  };
+}
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'table';
 type Size = 'sm' | 'md' | 'lg';
@@ -48,9 +65,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button
       ref={ref}
+      {...rest}
+      onClick={withClickSound(rest)}
       type={rest.type ?? 'button'}
       className={`${base} ${variants[variant]} ${sizes[size]} ${full ? 'w-full' : ''} ${className}`}
-      {...rest}
     >
       {loading ? (
         <span
@@ -74,10 +92,11 @@ export function IconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; children: ReactNode }) {
   return (
     <button
+      {...rest}
       type="button"
+      onClick={withClickSound(rest, 'select')}
       aria-label={label}
       className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-gold/30 bg-night-2/80 text-cream active:scale-95 ${className}`}
-      {...rest}
     >
       {children}
     </button>

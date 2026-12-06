@@ -36,6 +36,19 @@ export interface BjRound {
   dealer_total: number | null;
   seat_turn: number | null;
   deadline: string | null;
+  /** Pacing beat stamped after each individual dealer draw. */
+  dealer_paused_at?: string | null;
+  /** True while the dealer is drawing — the figure leans in and card sounds play. */
+  dealer_drawing?: boolean;
+  /** Every chip committed to this round, across all seats. */
+  felt?: number;
+}
+
+/** The house pot, as returned by casino_pot(). */
+export interface CasinoPot {
+  pot: number;
+  last_24h: number;
+  hands: number;
 }
 
 export interface BjView {
@@ -62,5 +75,6 @@ export interface BjView {
     is_host: boolean;
     is_turn: boolean;
   };
+  pot?: CasinoPot;
   server_time: string;
 }
