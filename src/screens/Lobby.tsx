@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { Chip } from '../components/ChipStack';
 import { Card } from '../components/Card';
 import { Modal } from '../components/Modal';
 import { BalancePill } from '../components/BalancePill';
@@ -278,7 +279,12 @@ function CreateRoomSheet({
             </div>
           </div>
           <div>
-            <span className="mb-1 block text-xs uppercase tracking-wider text-dusty">Min bet</span>
+            <div className="mb-1 flex items-baseline justify-between">
+              <span className="text-xs uppercase tracking-wider text-dusty">Min bet</span>
+              <span className="font-num text-xs text-cream">
+                {formatChips(minBet)}–{formatChips(minBet * 20)} chips a hand
+              </span>
+            </div>
             <div className="flex gap-1">
               {[2, 5, 10, 25, 50, 100].map((n) => (
                 <button
@@ -286,16 +292,21 @@ function CreateRoomSheet({
                   type="button"
                   onClick={() => setMinBet(n)}
                   aria-pressed={minBet === n}
-                  className={`h-11 flex-1 rounded-lg border font-num text-xs ${
+                  aria-label={`Minimum bet ${n} chips`}
+                  className={`flex h-12 flex-1 flex-col items-center justify-center rounded-xl border-2 ${
                     minBet === n
                       ? 'border-gold bg-gold text-[#2A1704]'
-                      : 'border-cream/15 bg-night-2'
+                      : 'border-cream/15 bg-night-2 text-dusty'
                   }`}
                 >
-                  {n}
+                  <Chip denom={n} size={22} />
+                  <span className="mt-0.5 font-num text-[11px] leading-none">{n}</span>
                 </button>
               ))}
             </div>
+            <p className="mt-1 text-[11px] text-dusty">
+              Everyone starts each hand at this stake. Bigger minimums, bigger swings.
+            </p>
           </div>
         </div>
 

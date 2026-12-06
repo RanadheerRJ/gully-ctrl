@@ -14,10 +14,9 @@ import type { BjView } from '../../lib/blackjackTypes';
 import type { TableProps } from '../types';
 import { RescuePuzzle } from '../../screens/Earn';
 import { Dealer, type DealerMood } from './Dealer';
+import { BetControls } from './BetControls';
 import { PotTicker } from './Pot';
 
-/** Chip denominations offered at the table, smallest first. */
-const BET_STEPS = [2, 5, 10, 25, 50, 100, 250];
 /** How often we ask the server for the authoritative table. */
 const POLL_MS = 1200;
 /** Watchdog: flip a stuck table forward if the poll cannot reach the server. */
@@ -34,7 +33,8 @@ export default function BlackjackTable({ roomId }: TableProps) {
   const refreshProfile = useAuth((s) => s.refreshProfile);
   const { view, setView } = useRoom();
   const [busy, setBusy] = useState(false);
-  const [bet, setBet] = useState(2);
+  // Seeded below once we know the table minimum; never 0 so the button is sane.
+  const [bet, setBet] = useState(1);
   const [rescueOpen, setRescueOpen] = useState(false);
   const [burst, setBurst] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -126,6 +126,17 @@ export default function BlackjackTable({ roomId }: TableProps) {
   const myBet = you?.bet ?? 0;
   const minBet = view?.room.min_bet ?? 2;
   const maxBet = view?.room.max_bet ?? 500;
+
+  // Start every betting window on exactly the table minimum, and never let a
+  // remembered stake fall outside what this table (or this balance) allows.
+  useEffect(() => {
+    const ceiling = Math.max(minBet, Math.min(maxBet, profile?.chips ?? maxBet));
+    setBet((prev) => {
+      if (prev < minBet) return minBet;
+      if (prev > ceiling) return ceiling;
+      return prev;
+    });
+  }, [minBet, maxBet, profile?.chips]);
   const seats = view?.players ?? [];
   const others = seats.filter((p) => p.user_id !== profile?.id);
 
@@ -543,7 +554,7 @@ export default function BlackjackTable({ roomId }: TableProps) {
                 </div>
                 <div className="mt-1 flex items-center justify-between">
                   <HandTotal total={p.hand_totals[0] ?? 0} cards={p.hands[0]?.cards ?? []} />
-                  {p.bet > 0 && <ChipStack amount={p.bet} size={16} />}
+                  {p.bet > 0 && <ChipStack amount={p.bet} size={16} label />}
                 </div>
                 {active && <TurnTimer deadline={round?.deadline ?? null} now={now} compact />}
                 {p.settled && p.result && (
@@ -649,6 +660,7 @@ export default function BlackjackTable({ roomId }: TableProps) {
             setBet={setBet}
             min={minBet}
             max={Math.min(maxBet, profile.chips)}
+            balance={profile.chips}
             seconds={bettingLeft}
             onBet={() => void act('bet', bet)}
             busy={busy}
@@ -658,7 +670,7 @@ export default function BlackjackTable({ roomId }: TableProps) {
             <p className="mb-1 font-num text-xs text-dusty">
               Bet placed: {myBet} · dealing in {bettingLeft ?? 0}s
             </p>
-            <ChipStack amount={myBet} size={22} />
+            <ChipStack amount={myBet} size={22} label />
           </div>
         ) : isMyTurn ? (
           <ActionControls
@@ -767,71 +779,6 @@ function TurnTimer({
           {Math.ceil(left / 1000)}
         </span>
       </span>
-    </div>
-  );
-}
-
-function BetControls({
-  bet,
-  setBet,
-  min,
-  max,
-  seconds,
-  onBet,
-  busy,
-}: {
-  bet: number;
-  setBet: (n: number) => void;
-  min: number;
-  max: number;
-  seconds: number | null;
-  onBet: () => void;
-  busy: boolean;
-}) {
-  const options = BET_STEPS.filter((s) => s >= min && s <= max);
-  const chips = options.length ? options : [min];
-
-  return (
-    <div className="px-3">
-      <div className="mb-1.5 flex items-center justify-between text-[11px] text-dusty">
-        <span>Place your bet · min {min}</span>
-        {seconds !== null && (
-          <span className={`font-num ${seconds <= 5 ? 'text-chilli' : 'text-gold'}`}>
-            {seconds}s left
-          </span>
-        )}
-      </div>
-
-      {/* chip buttons, small to large — tapping one plays the chip sound */}
-      <div className="mb-2 flex items-end justify-center gap-1.5">
-        {chips.map((s) => {
-          const active = bet === s;
-          return (
-            <button
-              key={s}
-              type="button"
-              onClick={() => {
-                setBet(Math.min(s, max));
-                playUi('chips');
-                vibrate(6);
-              }}
-              aria-pressed={active}
-              className={`flex flex-col items-center gap-1 rounded-xl px-1 py-1 transition ${
-                active ? 'scale-105' : 'opacity-70 active:scale-95'
-              }`}
-            >
-              <ChipStack amount={s} size={active ? 34 : 26} label={false} />
-              <span className={`font-num text-[10px] ${active ? 'text-gold' : 'text-dusty'}`}>
-                {s}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <Button full size="lg" onClick={onBet} loading={busy} disabled={busy}>
-        Bet {bet} chips
-      </Button>
     </div>
   );
 }
