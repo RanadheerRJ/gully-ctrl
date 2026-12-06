@@ -211,10 +211,19 @@ create table if not exists public.round_players (
 );
 
 -- ────────────────────────────────────────────────────────────── helpers
+-- NB: `guard_profile_write` treats a self-update from an authenticated session
+-- as a client write and rejects it unless the internal-write GUC is set. Any
+-- server-side function that touches profiles must therefore be plpgsql and
+-- raise the flag around the update — including this one.
 create or replace function public.touch_last_seen()
 returns void
-language sql security definer set search_path = public
-as $$ update public.profiles set last_seen = now() where id = auth.uid(); $$;
+language plpgsql security definer set search_path = public
+as $$
+begin
+  perform set_config('gc.internal_write', '1', true);
+  update public.profiles set last_seen = now() where id = auth.uid();
+  perform set_config('gc.internal_write', '0', true);
+end $$;
 
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$

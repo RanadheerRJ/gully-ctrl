@@ -160,19 +160,34 @@ create or replace function public.room_heartbeat(p_room uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null then raise exception 'not authenticated' using errcode = '42501'; end if;
+  if not exists (
+    select 1 from public.room_players where room_id = p_room and user_id = auth.uid()
+  ) then
+    return;   -- kicked or never seated: nothing to beat
+  end if;
+
   update public.room_players
      set last_seen = now(), connected = true
    where room_id = p_room and user_id = auth.uid();
+
+  -- Presence sweep. It runs inside a SECURITY DEFINER function and is the
+  -- server's own bookkeeping, so it opts out of the profile write guard with
+  -- the same GUC the ledger uses (the guard otherwise rejects the
+  -- `profiles.last_seen` update below, which would break presence for the
+  -- whole table).
+  perform set_config('gc.internal_write', '1', true);
   update public.profiles set last_seen = now() where id = auth.uid();
+  perform set_config('gc.internal_write', '0', true);
 
   update public.room_players
      set connected = false
    where room_id = p_room and user_id <> auth.uid()
-     and last_seen < now() - interval '20 seconds';
+     and last_seen < now() - interval '45 seconds';
 
+  -- 90s gives a phone that slept / lost signal a real chance to come back.
   delete from public.room_players
    where room_id = p_room and user_id <> auth.uid()
-     and last_seen < now() - interval '60 seconds'
+     and last_seen < now() - interval '90 seconds'
      and exists (select 1 from public.rooms r where r.id = p_room and r.status = 'waiting');
 end $$;
 

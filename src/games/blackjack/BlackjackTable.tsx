@@ -7,7 +7,7 @@ import { CardRow, HandTotal, PlayingCard } from '../../components/PlayingCard';
 import { Confetti, useToast } from '../../components/Toast';
 import { useAuth } from '../../store/auth';
 import { useRoom } from '../../store/room';
-import { invokeFn } from '../../lib/supabase';
+import { invokeFn, supabase } from '../../lib/supabase';
 import { playSound, vibrate } from '../../lib/sound';
 import { formatChips } from '../../lib/format';
 import type { BjView } from '../../lib/blackjackTypes';
@@ -89,6 +89,7 @@ export default function BlackjackTable({ roomId }: TableProps) {
   const phase = round?.phase ?? 'betting';
   const canBet = phase === 'betting' && view?.room.status === 'playing';
   const isMyTurn = !!you?.is_turn && phase === 'player_turns';
+  const isHost = !!you?.is_host && view?.room.status !== 'playing';
   const myBet = you?.bet ?? 0;
   const minBet = view?.room.min_bet ?? 10;
   const maxBet = view?.room.max_bet ?? 500;
@@ -177,6 +178,22 @@ export default function BlackjackTable({ roomId }: TableProps) {
     const { error } = await supabaseStart(roomId);
     if (error) toast.push({ kind: 'error', message: error });
     else void tick();
+  };
+
+  /** Host only: free a seat between rounds. */
+  const kick = async (userId: string, username: string) => {
+    if (phase === 'player_turns' || phase === 'dealer') {
+      toast.push({ kind: 'info', message: 'Finish this round before removing a player.' });
+      return;
+    }
+    const { error } = await supabase.rpc('kick_player', { p_room: roomId, p_user: userId });
+    if (error) {
+      toast.push({ kind: 'error', message: error.message });
+      return;
+    }
+    toast.push({ kind: 'success', message: `${username} was removed from the table.` });
+    playSound('wrong', 0.4);
+    void tick();
   };
 
   const secondsToDeadline = useMemo(() => {
@@ -286,6 +303,16 @@ export default function BlackjackTable({ roomId }: TableProps) {
                 >
                   {p.net > 0 ? `+${p.net}` : p.net < 0 ? `${p.net}` : 'push'}
                 </div>
+              )}
+              {isHost && (
+                <button
+                  type="button"
+                  onClick={() => void kick(p.user_id, p.username)}
+                  className="mt-1 w-full rounded-md border border-chilli/30 py-0.5 text-[9px] uppercase tracking-wide text-chilli/80 active:bg-chilli/10"
+                  aria-label={`Remove ${p.username} from the table`}
+                >
+                  remove
+                </button>
               )}
             </div>
           ))}

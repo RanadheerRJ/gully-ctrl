@@ -106,6 +106,41 @@ begin
   if v_payout > 0 and v_pay <> 1 then raise exception 'payout should be ledgered once'; end if;
 end $$;
 
+-- ── 4b. presence / session helpers run as the client without tripping the
+--        profile write guard (regression: both used to raise 42501, which made
+--        every table look frozen because heartbeats failed).
+select public.touch_last_seen();
+select public.room_heartbeat((select room_id from _room2));
+
+-- ── 4c. host-only moderation
+select set_config('request.jwt.claims',
+  '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}', true);
+select public.join_room((select code from _room2));
+
+do $$
+begin
+  begin
+    perform public.kick_player(
+      (select room_id from _room2), '11111111-1111-4111-8111-111111111111');
+    raise exception 'a non-host was allowed to kick';
+  exception when others then
+    if sqlstate <> '42501' then raise; end if;
+  end;
+end $$;
+
+select set_config('request.jwt.claims',
+  '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}', true);
+select public.kick_player((select room_id from _room2), '22222222-2222-4222-8222-222222222222');
+
+do $$
+begin
+  if exists (select 1 from public.room_players
+              where room_id = (select room_id from _room2)
+                and user_id = '22222222-2222-4222-8222-222222222222') then
+    raise exception 'kicked player still holds a seat';
+  end if;
+end $$;
+
 -- ── 5. puzzles: answer never leaks, one answer only, rewards land in the ledger
 create temp table _puzzle as select * from public.create_puzzle(1::smallint);
 
