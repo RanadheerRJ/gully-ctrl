@@ -32,15 +32,38 @@ export interface FnError {
   retryAfter?: number;
 }
 
+const OFFLINE_MESSAGE = 'No connection — check your signal and try again.';
+
+function offlineError(): FnError {
+  // A rejected fetch means the request never got an answer. Say something the
+  // player can act on instead of leaking the library's internal wording.
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return {
+    code: 'network',
+    message: offline ? OFFLINE_MESSAGE : 'Could not reach the casino — try again.',
+  };
+}
+
 export async function invokeFn<T>(
   name: string,
   body: Record<string, unknown>,
 ): Promise<{ data: T | null; error: FnError | null }> {
-  const { data, error } = await supabase.functions.invoke(name, { body });
+  let res: Awaited<ReturnType<typeof supabase.functions.invoke>>;
+  try {
+    res = await supabase.functions.invoke(name, { body });
+  } catch {
+    // functions.invoke normally reports failures in `error`, but a rejected
+    // fetch (offline, flaky mobile network, an unhandled crash in the function)
+    // can escape as a thrown FunctionsFetchError. Never let that surface as a
+    // dead-end "Failed to send a request to the Edge Function".
+    return { data: null, error: offlineError() };
+  }
+
+  const { data, error } = res;
   if (error) {
     // functions.invoke wraps non-2xx responses; try to read the JSON body.
     const ctx = (error as { context?: Response }).context;
-    if (ctx && typeof ctx.json === 'function') {
+    if (ctx && typeof ctx.clone === 'function') {
       try {
         const payload = (await ctx.clone().json()) as Partial<FnError>;
         return {
@@ -52,10 +75,19 @@ export async function invokeFn<T>(
           },
         };
       } catch {
-        /* fall through */
+        /* not JSON — fall through to a readable message */
       }
     }
-    return { data: null, error: { code: 'network', message: error.message } };
+    const status = error.name === 'FunctionsHttpError' ? (ctx?.status ?? 0) : 0;
+    return {
+      data: null,
+      error: {
+        code: status ? 'server' : 'network',
+        message: status
+          ? `The casino is having a moment (error ${status}). Give it another go.`
+          : OFFLINE_MESSAGE,
+      },
+    };
   }
   return { data: (data as T) ?? null, error: null };
 }

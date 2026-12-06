@@ -147,16 +147,16 @@ begin
   v_reward := case p_difficulty when 1 then 10 when 2 then 25 else 50 end;
   v_seconds := case p_difficulty when 1 then 25 when 2 then 20 else 18 end;
 
-  insert into public.puzzles as pz
+  insert into public.puzzles
     (user_id, kind, difficulty, question, answer_hash, reward, streak_before, expires_at)
   values
     (v_user, v_kind, p_difficulty, v_question, '', v_reward, coalesce(v_streak, 0),
      now() + make_interval(secs => v_seconds))
-  returning pz.id into v_uid;
+  returning puzzles.id into v_uid;
 
-  update public.puzzles pz set answer_hash = public.puzzle_hash(v_uid, v_answer) where pz.id = v_uid;
+  update public.puzzles set answer_hash = public.puzzle_hash(v_uid, v_answer) where id = v_uid;
 
-  insert into public.puzzle_progress as pp (user_id, streak, last_puzzle_at)
+  insert into public.puzzle_progress (user_id, streak, last_puzzle_at)
   values (v_user, 0, now())
   on conflict (user_id) do update set last_puzzle_at = now(), updated_at = now();
 
@@ -199,7 +199,7 @@ begin
   update public.puzzles pz set correct = v_ok where pz.id = v_p.id;
 
   if not v_ok then
-    insert into public.puzzle_progress as pp (user_id, streak, best_streak, last_puzzle_at)
+    insert into public.puzzle_progress (user_id, streak, best_streak, last_puzzle_at)
     values (v_user, 0, 0, now())
     on conflict (user_id) do update set streak = 0, last_puzzle_at = now(), updated_at = now();
     select pr.chips into v_chips from public.profiles pr where pr.id = v_user;
@@ -207,14 +207,15 @@ begin
     return;
   end if;
 
-  insert into public.puzzle_progress as pp (user_id, streak, best_streak, last_puzzle_at)
+  insert into public.puzzle_progress (user_id, streak, best_streak, last_puzzle_at)
   values (v_user, 1, 1, now())
   on conflict (user_id) do update
-    set streak = puzzle_progress.streak + 1,
-        best_streak = greatest(puzzle_progress.best_streak, puzzle_progress.streak + 1),
+    set streak = public.puzzle_progress.streak + 1,
+        best_streak = greatest(public.puzzle_progress.best_streak,
+                               public.puzzle_progress.streak + 1),
         last_puzzle_at = now(),
         updated_at = now()
-  returning pp.streak into v_streak;
+  returning puzzle_progress.streak into v_streak;
 
   v_base := v_p.reward;
   v_bonus := least(50, greatest(0, (v_streak - 1)) * 10);
