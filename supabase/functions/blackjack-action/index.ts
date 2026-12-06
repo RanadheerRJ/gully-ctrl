@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
         P0015: ['already_doubled', 409, 'You already doubled.'],
         P0009: ['no_bet_this_round', 409, 'Place a bet first.'],
         P0010: ['not_dealt_yet', 409, 'Cards are still being dealt.'],
+        P0016: ['not_seated', 409, 'Re-join the table to grab a seat.'],
         '22023': ['bad_request', 422, 'That move is not allowed.'],
       };
       const [code, status, message] = map[error.code ?? ''] ?? [

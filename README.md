@@ -21,7 +21,7 @@ plugin-shaped so Teen Patti, Roulette or Ludo can drop in later.
 | 3 | Server-generated maths puzzles (3 tiers, streak bonus, hourly caps), daily bonus, append-only chip ledger |
 | 4 | Rooms + lobby, 5-char codes & shareable links, seats, host controls, kick, host hand-off, 60s reconnect window, realtime chat with emoji reactions |
 | 5 | Server-authoritative Blackjack: 6-deck crypto shoe, 20s betting + 20s turns, hit/stand/double, 3:2 blackjack, animated felt table, rescue-puzzle flow |
-| 6 | Leaderboards, lifetime stats, sounds + haptics with mute toggle, 28 unit tests, ESLint + Prettier, strict TS |
+| 6 | Leaderboards, lifetime stats, sounds + haptics with mute toggle, 34 tests, ESLint + Prettier, strict TS |
 
 ---
 
@@ -79,6 +79,7 @@ Everything lives in `supabase/migrations/`, in order:
 | `20261206120200_puzzles.sql` | `create_puzzle()`, `answer_puzzle()`, `claim_daily_bonus()`, `record_round_stats()`, leaderboards, `my_stats()` |
 | `20261206120300_rooms.sql` | `create_room()`, `join_room()`, `leave_room()`, `kick_player()`, `room_heartbeat()`, `start_game()`, chat rate limit |
 | `20261206120400_blackjack.sql` | the whole Blackjack engine: `bj_draw`, `bj_deal`, `bj_action`, `bj_finish_round`, `bj_tick`, `bj_view`, `my_rounds` |
+| `20261206120500_harden_grants.sql` | replaces Supabase's blanket `GRANT ALL … TO anon, authenticated` with a minimum column-level surface (see *Chips are server-owned* below) |
 
 Apply them either with the CLI:
 
@@ -156,14 +157,28 @@ workflow also copies `index.html` to `404.html` so deep links such as `/#/room/A
 
 ### RLS at a glance
 
-| Table | Client access |
+Row-level security is only half the story: Supabase installs `GRANT ALL ON ALL TABLES … TO anon,
+authenticated` by default, and that grant decides which *columns* and *verbs* are reachable at all.
+`20261206120500_harden_grants.sql` revokes the blanket grants and rebuilds the surface column by
+column, so the table below is enforced twice — **grants** (hard, fails with `42501`) and **RLS**
+(row filter). Column-level grants matter for `profiles` in particular: `chips`, `username` and
+`is_admin` are simply not in the `UPDATE` grant.
+
+| Table | Client surface (grant **and** policy) |
 | --- | --- |
-| `profiles` | read self; read others only if you share a room or they are in a public room; update **avatar only** |
-| `chip_transactions` | read own rows only |
-| `puzzles`, `puzzle_progress`, `daily_bonuses` | read own rows only |
-| `rooms` | read public rooms or rooms you're in; host may edit name/limits |
-| `room_players`, `room_messages` | members only (chat insert rate-limited by trigger) |
-| `game_rounds`, `round_players`, `decks`, `login_attempts`, `account_locks`, `puzzle_rewards` | **no policies** — only `SECURITY DEFINER` functions touch them |
+| `profiles` | `select` (self / room-mates / public-room players); `update (avatar, last_seen)` only |
+| `chip_transactions` | `select` own rows. No insert/update/delete at all — the append-only trigger is a second line of defence |
+| `player_stats`, `puzzle_progress`, `daily_bonuses` | `select` own rows |
+| `puzzles` | **nothing** — the `answer_hash` plus the known reward would allow offline brute force of a small answer space. Rows are only reachable through `create_puzzle()` / `answer_puzzle()`; history comes from the ledger |
+| `rooms` | `select` public rooms or rooms you're in; `update (name, max_players, min_bet, max_bet, is_private)` for the host |
+| `room_players` | `select` for members; `update (is_ready)` only — seats, host hand-off and presence are server-driven |
+| `room_messages` | `select` for members; `insert (room_id, user_id, body)`, rate-limited by trigger |
+| `room_overview` | `select` (view: public, non-closed rooms with player counts) |
+| `decks`, `game_rounds`, `round_players`, `login_attempts`, `account_locks`, `puzzle_rewards`, `app_secrets` | **no grants, no policies** — only `SECURITY DEFINER` functions / the service role |
+
+Function execution is enumerated too: `REVOKE EXECUTE ON ALL FUNCTIONS` followed by explicit
+`GRANT … TO authenticated` for the 20-odd client-facing RPCs. `credit_chips`, `bj_draw`, `bj_deal`,
+`bj_stand`, `bj_advance`, `bj_finish_round` and `secret` are service-side only.
 
 ### Blackjack integrity
 
@@ -174,7 +189,12 @@ workflow also copies `index.html` to `404.html` so deep links such as `/#/room/A
 - Timers are database deadlines: any member's poll/action calls `bj_tick()`, which deals, auto-stands
   on timeout, runs the dealer and settles. A backgrounded tab cannot stall a table.
 - Standing and "settled" are separate flags (`acted` / `settled`) so a player who stands is still
-  paid out — this is covered by the E2E SQL checks in `supabase/tests/e2e.sql`.
+  paid out — covered by `supabase/tests/e2e.sql`.
+- A natural blackjack auto-stands during the deal, so the table never waits 20s for someone who
+  cannot improve their hand. Late taps (a stand that lands after the round settled, a double-tap on
+  *Hit*) are **no-ops**, not errors.
+- Round seats are taken from the player's **room** seat. (Two players both asking for "a free
+  seat" independently is how tables used to deadlock on a shared seat number.)
 - Interrupted rounds are refunded (`bj_cancel_round`), so a crash cannot swallow a bet.
 
 ### Auth & brute-force protection
@@ -263,10 +283,14 @@ they load offline.
 ## 7 · Testing checklist
 
 ```bash
-npm test          # 28 unit tests: hand values with aces, dealer logic, payouts, ledger rules
+npm test          # 34 tests
 npm run lint
 npx tsc -b
 ```
+
+Unit tests cover hand values with one and several aces, soft/hard detection, dealer stand-on-all-17s,
+every payout branch, ledger idempotency + overdraw, PIN/username validation, that a face-down card
+never leaks its rank into the DOM, and that the app shell mounts under jsdom.
 
 The SQL engine has its own assertions in `supabase/tests/e2e.sql` — run it against a scratch branch
 to verify the ledger, puzzles, daily bonus and a complete blackjack round (bet → deal → stand →

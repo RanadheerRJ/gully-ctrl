@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
@@ -17,16 +17,17 @@ export default function Lobby() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [joinCode, setJoinCode] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data } = await supabase
       .from('room_overview')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(30);
     if (data) setRooms(data as Room[]);
-  };
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -39,7 +40,7 @@ export default function Lobby() {
       void supabase.removeChannel(channel);
       clearInterval(timer);
     };
-  }, []);
+  }, [load]);
 
   const join = async (code: string) => {
     const clean = code.trim().toUpperCase();
@@ -92,7 +93,13 @@ export default function Lobby() {
         <Button onClick={() => join(joinCode)}>Join</Button>
       </div>
 
-      {rooms.length === 0 ? (
+      {loading ? (
+        <ul className="space-y-2" aria-busy="true" aria-label="Loading tables">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="h-[68px] animate-pulse rounded-2xl border border-cream/10 bg-night/50" />
+          ))}
+        </ul>
+      ) : rooms.length === 0 ? (
         <div className="mt-6 flex flex-col items-center gap-2 text-center text-sm text-dusty">
           <span className="text-4xl">🪑</span>
           <p>No tables open yet. Create one and share the code.</p>
@@ -143,10 +150,6 @@ export default function Lobby() {
       <div className="mt-8 text-center">
         <p className="text-xs text-dusty">Play money only · No real-world value · 18+</p>
       </div>
-      {loading && <p className="sr-only">Loading</p>}
-      <span className="hidden" aria-hidden>
-        {String(setLoading)}
-      </span>
     </div>
   );
 }

@@ -20,7 +20,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/*.png', 'sounds/*.mp3'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'icons/*.png', 'sounds/*.wav'],
       manifest: {
         name: 'Gully Ctrl',
         short_name: 'Gully Ctrl',
@@ -41,7 +41,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,mp3,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,wav,webmanifest}'],
         navigateFallback: `${base}index.html`,
         // Never allow the service worker to intercept Supabase traffic.
         navigateFallbackDenylist: [/^\/api/],

@@ -52,13 +52,27 @@ export default function BlackjackTable({ roomId }: TableProps) {
   // Poll the authoritative view; the server drives every timer.
   useEffect(() => {
     let alive = true;
+    let failures = 0;
     const poll = async () => {
       const { data, error } = await invokeFn<{ view: BjView }>('blackjack-action', {
         roomId,
         action: 'tick',
       });
       if (!alive) return;
-      if (!error && data?.view) apply(data.view);
+      if (!error && data?.view) {
+        failures = 0;
+        apply(data.view);
+        return;
+      }
+      // Don't fail silently: a table that stops updating with no explanation
+      // looks like a frozen app. Surface it once we've missed a few beats.
+      failures += 1;
+      if (failures === 3) {
+        toast.push({
+          kind: 'error',
+          message: error?.message ?? 'Lost the connection to the table. Retrying…',
+        });
+      }
     };
     void poll();
     const id = setInterval(() => void poll(), 2200);
@@ -68,7 +82,7 @@ export default function BlackjackTable({ roomId }: TableProps) {
       clearInterval(id);
       clearInterval(clock);
     };
-  }, [roomId, apply]);
+  }, [roomId, apply, toast]);
 
   const round = view?.round ?? null;
   const you = view?.you;
